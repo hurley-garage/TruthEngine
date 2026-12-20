@@ -1,0 +1,48 @@
+{
+  "claim_id": "TE-CMP-0038-VS-0076",
+  "timestamp": "2026-12-20T12:44:56",
+  "claim_text": "Comparing Run #38 (80% reflectivity) vs. Run #76 (99% reflectivity).",
+  "confidence": {
+    "rating": "High (Simulated)",
+    "score_percent": 95,
+    "rationale": "Direct numerical diff of two Energy_Simulator TruthReport JSON exports."
+  },
+  "baseline_run": "TE-SIM-RUN-0038",
+  "candidate_run": "TE-SIM-RUN-0076",
+  "deltas": {
+    "received_energy": {
+      "diff": 13.21,
+      "pct": 23.8
+    },
+    "photon_force_pn": {
+      "diff": 63.14,
+      "pct": 10.6
+    },
+    "absorbed_heat_mw": {
+      "diff": -19.0,
+      "pct": -95.0
+    },
+    "vane_deflection_mrad": {
+      "diff": 0.315,
+      "pct": 10.5
+    },
+    "estimated_thermal_drift_mrad": {
+      "diff": -9.5,
+      "pct": -95.0
+    },
+    "photon_to_thermal_snr": {
+      "diff": 6.31,
+      "pct": 2103.3
+    },
+    "signal_status_change": "MASKED_BY_HEAT -> CLEAR"
+  },
+  "evidence_limitations": [
+    "Thermal drift from air currents and surface heating is not yet subtracted.",
+    "Assumes static tabletop constants (lever_arm = 0.05 m, torsion_k = 1.0e-8 N*m/rad)."
+  ],
+  "decision_frame": "TruthEngine provides evidence, not conclusions. You decide what action makes sense for you.",
+  "audit_metadata": {
+    "evaluated_by": "compare_truthreports.py",
+    "requires_rapidfix": false
+  }
+}

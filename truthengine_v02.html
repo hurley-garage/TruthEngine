@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TruthEngine v0.2 — Live Evidence Viewer</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; background: #f5f7fa; margin: 0; color: #1f2937; }
+  .header { background: #0b1f3a; color: white; padding: 24px; text-align: center; }
+  .header h1 { margin: 0; font-size: 30px; letter-spacing: 1px; }
+  .header p { margin: 6px 0 0; color: #d1d5db; }
+  .container { max-width: 900px; margin: 28px auto; padding: 0 18px 40px; }
+  .card { background: white; margin-bottom: 16px; padding: 22px; border-radius: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+  .card h2 { margin-top: 0; color: #0b1f3a; font-size: 19px; }
+  .loader { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  input[type="file"] { font-size: 14px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; }
+  .clear { background: #dcfce7; color: #166534; }
+  .masked { background: #fee2e2; color: #991b1b; }
+  .bar { height: 14px; background: #e5e7eb; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+  .fill { height: 100%; background: #22c55e; width: 0%; transition: width 0.25s ease; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+  th { color: #374151; background: #f9fafb; }
+  .decision { background: #eef6ff; border-left: 5px solid #2563eb; }
+  .warning { color: #b45309; }
+  .muted { color: #6b7280; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>TRUTHENGINE v0.2</h1>
+  <p>Dynamic TruthReport JSON Viewer (Single Run &amp; Comparison)</p>
+</div>
+
+<div class="container">
+  <div class="card loader">
+    <strong>Load TruthReport JSON:</strong>
+    <input type="file" id="fileInput" accept=".json">
+    <span class="muted" id="fileName">No file loaded yet.</span>
+  </div>
+
+  <div id="reportArea" style="display:none;">
+    <div class="card">
+      <h2 id="claimId">Claim</h2>
+      <p id="claimText"></p>
+      <p class="muted" id="metaLine"></p>
+    </div>
+
+    <div class="card">
+      <h2>Evidence Confidence</h2>
+      <div id="confidenceLabel" style="font-size:20px;font-weight:bold;color:#15803d;"></div>
+      <div class="bar"><div class="fill" id="confidenceBar"></div></div>
+      <p id="confidenceRationale"></p>
+    </div>
+
+    <div class="card" id="metricsCard">
+      <h2 id="metricsTitle">Measurements</h2>
+      <table id="metricsTable"></table>
+    </div>
+
+    <div class="card">
+      <h2>Evidence Limitations</h2>
+      <ul class="warning" id="limitationsList"></ul>
+    </div>
+
+    <div class="card decision">
+      <h2>Your Decision</h2>
+      <p id="decisionFrame"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById("fileInput").addEventListener("change", function (event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  document.getElementById("fileName").textContent = file.name;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      renderReport(data);
+    } catch (err) {
+      alert("Could not parse JSON: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+});
+
+function renderReport(data) {
+  document.getElementById("reportArea").style.display = "block";
+  document.getElementById("claimId").textContent = data.claim_id || "TruthReport";
+  document.getElementById("claimText").textContent = data.claim_text || "";
+  const evalBy = data.audit_metadata ? data.audit_metadata.evaluated_by : "Unknown";
+  document.getElementById("metaLine").textContent =
+    `Timestamp: ${data.timestamp || "N/A"} | Evaluated by: ${evalBy}`;
+
+  const conf = data.confidence || {};
+  const score = conf.score_percent || 0;
+  document.getElementById("confidenceLabel").textContent = `${conf.rating || "N/A"} (${score}%)`;
+  document.getElementById("confidenceBar").style.width = `${Math.min(100, Math.max(0, score))}%`;
+  document.getElementById("confidenceRationale").textContent = conf.rationale || "";
+
+  const table = document.getElementById("metricsTable");
+  table.innerHTML = "";
+
+  if (data.measurements) {
+    document.getElementById("metricsTitle").textContent = "Measurements";
+    table.innerHTML = "<tr><th>Metric</th><th>Value</th></tr>";
+    for (const [k, v] of Object.entries(data.measurements)) {
+      let display = v;
+      if (k === "signal_status") {
+        const cls = v === "CLEAR" ? "clear" : "masked";
+        display = `<span class="badge ${cls}">${v}</span>`;
+      }
+      table.innerHTML += `<tr><td>${k}</td><td>${display}</td></tr>`;
+    }
+  } else if (data.deltas) {
+    document.getElementById("metricsTitle").textContent = "Comparison Deltas (Candidate vs. Baseline)";
+    table.innerHTML = "<tr><th>Metric</th><th>Diff</th><th>% Change</th></tr>";
+    for (const [k, v] of Object.entries(data.deltas)) {
+      if (typeof v === "object" && v !== null) {
+        const pct = v.pct === null || v.pct === undefined ? "—" : `${v.pct > 0 ? "+" : ""}${v.pct}%`;
+        table.innerHTML += `<tr><td>${k}</td><td>${v.diff > 0 ? "+" : ""}${v.diff}</td><td>${pct}</td></tr>`;
+      } else {
+        table.innerHTML += `<tr><td>${k}</td><td colspan="2">${v}</td></tr>`;
+      }
+    }
+  }
+
+  const limList = document.getElementById("limitationsList");
+  limList.innerHTML = "";
+  (data.evidence_limitations || []).forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    limList.appendChild(li);
+  });
+
+  document.getElementById("decisionFrame").textContent =
+    data.decision_frame || "TruthEngine provides evidence, not conclusions. You decide what action makes sense for you.";
+}
+</script>
+
+</body>
+</html>
