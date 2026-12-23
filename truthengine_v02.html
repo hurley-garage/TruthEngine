@@ -2,42 +2,230 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TruthEngine v0.2 — Live Evidence Viewer</title>
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; background: #f5f7fa; margin: 0; color: #1f2937; }
-  .header { background: #0b1f3a; color: white; padding: 24px; text-align: center; }
-  .header h1 { margin: 0; font-size: 30px; letter-spacing: 1px; }
-  .header p { margin: 6px 0 0; color: #d1d5db; }
-  .container { max-width: 900px; margin: 28px auto; padding: 0 18px 40px; }
-  .card { background: white; margin-bottom: 16px; padding: 22px; border-radius: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
-  .card h2 { margin-top: 0; color: #0b1f3a; font-size: 19px; }
-  .loader { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  input[type="file"] { font-size: 14px; }
-  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; }
-  .clear { background: #dcfce7; color: #166534; }
-  .masked { background: #fee2e2; color: #991b1b; }
-  .bar { height: 14px; background: #e5e7eb; border-radius: 10px; overflow: hidden; margin: 10px 0; }
-  .fill { height: 100%; background: #22c55e; width: 0%; transition: width 0.25s ease; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
-  th { color: #374151; background: #f9fafb; }
-  .decision { background: #eef6ff; border-left: 5px solid #2563eb; }
-  .warning { color: #b45309; }
-  .muted { color: #6b7280; font-size: 13px; }
+  :root {
+    --bg: #0c0f14;
+    --surface: #141923;
+    --surface-alt: #0f131b;
+    --border: #273041;
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.12);
+    --cyan: #38bdf8;
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: var(--sans);
+    background:
+      radial-gradient(circle at 12% 8%, rgba(245, 158, 11, 0.06), transparent 38%),
+      radial-gradient(circle at 88% 22%, rgba(56, 189, 248, 0.06), transparent 42%),
+      var(--bg);
+    margin: 0;
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .header {
+    background: rgba(10, 13, 18, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    padding: 24px 20px;
+    text-align: center;
+    position: relative;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+  .header p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .back-link {
+    position: absolute;
+    left: 20px;
+    top: 24px;
+    color: var(--amber);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .back-link:hover { text-decoration: underline; }
+
+  .container {
+    max-width: 920px;
+    margin: 28px auto;
+    padding: 0 18px 48px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    padding: 22px;
+    border-radius: 10px;
+  }
+  .card h2 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    color: var(--amber);
+    font-family: var(--mono);
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .loader {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .loader-left {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  input[type="file"] {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .btn-sample {
+    background: var(--amber);
+    color: #0b0e14;
+    border: 1px solid var(--amber);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .btn-sample:hover {
+    background: #fbbf24;
+    transform: translateY(-1px);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .clear {
+    background: var(--green-soft);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+  }
+  .masked {
+    background: var(--red-soft);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+
+  .bar {
+    height: 12px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--green));
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  th {
+    color: var(--cyan);
+    background: var(--surface-alt);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  td { color: var(--text); }
+
+  .decision {
+    background: rgba(56, 189, 248, 0.08);
+    border-left: 4px solid var(--cyan);
+  }
+  .warning {
+    color: #fbbf24;
+    padding-left: 1.2rem;
+  }
+  .muted {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 640px) {
+    .back-link {
+      position: static;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+  }
 </style>
 </head>
 <body>
 
 <div class="header">
+  <a class="back-link" href="index.html">&larr; Hurley Garage</a>
   <h1>TRUTHENGINE v0.2</h1>
   <p>Dynamic TruthReport JSON Viewer (Single Run &amp; Comparison)</p>
 </div>
 
 <div class="container">
   <div class="card loader">
-    <strong>Load TruthReport JSON:</strong>
-    <input type="file" id="fileInput" accept=".json">
-    <span class="muted" id="fileName">No file loaded yet.</span>
+    <div class="loader-left">
+      <strong>Load TruthReport JSON:</strong>
+      <input type="file" id="fileInput" accept=".json">
+      <span class="muted" id="fileName">Showing sample: truthreport_comparison.json</span>
+    </div>
+    <button class="btn-sample" id="loadSampleBtn" type="button">Reload Sample Report</button>
+    <a class="btn-sample" href="https://github.com/hurley-garage/TruthEngine" target="_blank" rel="noopener">View Source on GitHub &rarr;</a>
   </div>
 
   <div id="reportArea" style="display:none;">
@@ -72,6 +260,55 @@
 </div>
 
 <script>
+const SAMPLE_REPORT = {
+  "claim_id": "TE-CMP-0038-VS-0076",
+  "timestamp": "2026-12-20T12:44:56",
+  "claim_text": "Comparing Run #38 (80% reflectivity) vs. Run #76 (99% reflectivity).",
+  "confidence": {
+    "rating": "High (Simulated)",
+    "score_percent": 95,
+    "rationale": "Direct numerical diff of two Energy_Simulator TruthReport JSON exports."
+  },
+  "baseline_run": "TE-SIM-RUN-0038",
+  "candidate_run": "TE-SIM-RUN-0076",
+  "deltas": {
+    "received_energy": {
+      "diff": 13.21,
+      "pct": 23.8
+    },
+    "photon_force_pn": {
+      "diff": 63.14,
+      "pct": 10.6
+    },
+    "absorbed_heat_mw": {
+      "diff": -19.0,
+      "pct": -95.0
+    },
+    "vane_deflection_mrad": {
+      "diff": 0.315,
+      "pct": 10.5
+    },
+    "estimated_thermal_drift_mrad": {
+      "diff": -9.5,
+      "pct": -95.0
+    },
+    "photon_to_thermal_snr": {
+      "diff": 6.31,
+      "pct": 2103.3
+    },
+    "signal_status_change": "MASKED_BY_HEAT -> CLEAR"
+  },
+  "evidence_limitations": [
+    "Thermal drift from air currents and surface heating is not yet subtracted.",
+    "Assumes static tabletop constants (lever_arm = 0.05 m, torsion_k = 1.0e-8 N*m/rad)."
+  ],
+  "decision_frame": "TruthEngine provides evidence, not conclusions. You decide what action makes sense for you.",
+  "audit_metadata": {
+    "evaluated_by": "compare_truthreports.py",
+    "requires_rapidfix": false
+  }
+};
+
 document.getElementById("fileInput").addEventListener("change", function (event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -87,6 +324,12 @@ document.getElementById("fileInput").addEventListener("change", function (event)
     }
   };
   reader.readAsText(file);
+});
+
+document.getElementById("loadSampleBtn").addEventListener("click", function () {
+  document.getElementById("fileName").textContent = "Showing sample: truthreport_comparison.json";
+  document.getElementById("fileInput").value = "";
+  renderReport(SAMPLE_REPORT);
 });
 
 function renderReport(data) {
@@ -141,6 +384,9 @@ function renderReport(data) {
   document.getElementById("decisionFrame").textContent =
     data.decision_frame || "TruthEngine provides evidence, not conclusions. You decide what action makes sense for you.";
 }
+
+// Auto-load sample on page open
+renderReport(SAMPLE_REPORT);
 </script>
 
 </body>
